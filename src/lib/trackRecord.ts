@@ -20,18 +20,29 @@ export function modelLabel(key: string): string {
   return trackedModels.find((model) => model.key === key)?.label ?? key;
 }
 
-export type PerformanceTier = 1 | 2 | 3;
+export type ModelSummary = {
+  scored: number;
+  correct: number;
+  correctPercentage: number | null; // null until the model has a scored match
+  averageLogLoss: number | null; // null when no row has a usable log loss
+};
 
-// Dense-rank comparable values so ties share a tier; null values are not ranked.
-export function performanceTiers(values: readonly (number | null)[], lowerIsBetter = false): PerformanceTier[] {
-  const comparable = values.filter((value): value is number => typeof value === "number" && Number.isFinite(value));
-  if (comparable.length < 2) return values.map(() => 3);
-
-  const distinct = [...new Set(comparable)].sort((a, b) => (lowerIsBetter ? a - b : b - a));
-  return values.map((value) => {
-    if (typeof value !== "number" || !Number.isFinite(value)) return 3;
-    return Math.min(3, (distinct.indexOf(value) + 1)) as PerformanceTier;
-  });
+// Headline numbers for one model's live rows. Used by the summary cards and by
+// the page's "level" comparison, so both read the same values.
+export function modelSummary(rows: TrackRecord[]): ModelSummary {
+  const correct = rows.filter((row) => row.correct === true).length;
+  const logLossRows = rows.filter(
+    (row) => typeof row.log_loss === "number" && Number.isFinite(row.log_loss)
+  );
+  return {
+    scored: rows.length,
+    correct,
+    correctPercentage: rows.length > 0 ? correct / rows.length : null,
+    averageLogLoss:
+      logLossRows.length > 0
+        ? logLossRows.reduce((total, row) => total + (row.log_loss as number), 0) / logLossRows.length
+        : null,
+  };
 }
 
 // Win rate is correct / scored for that model, using the same track-record rows
@@ -91,6 +102,33 @@ function validLogLoss(row: TrackRecord): row is TrackRecord & { log_loss: number
 
 export function fixtureKey(row: Pick<TrackRecord, "fixture_date" | "home" | "away">): string {
   return `${row.fixture_date ?? ""}|${row.home ?? ""}|${row.away ?? ""}`;
+}
+
+export type SharedMatch = {
+  key: string;
+  fixtureDate: string | null;
+  home: string | null;
+  away: string | null;
+};
+
+// One match list for all three summary strips: every distinct fixture in the
+// live rows, oldest first, then by home team, then by away team. Every strip
+// uses this list as its slots, so the same column is the same match in all
+// three cards.
+export function sharedMatches(rows: TrackRecord[]): SharedMatch[] {
+  const matches = new Map<string, SharedMatch>();
+  for (const row of rows) {
+    const key = fixtureKey(row);
+    if (!matches.has(key)) {
+      matches.set(key, { key, fixtureDate: row.fixture_date, home: row.home, away: row.away });
+    }
+  }
+  return [...matches.values()].sort(
+    (a, b) =>
+      (a.fixtureDate ?? "").localeCompare(b.fixtureDate ?? "") ||
+      (a.home ?? "").localeCompare(b.home ?? "") ||
+      (a.away ?? "").localeCompare(b.away ?? "")
+  );
 }
 
 export function orderedFixtures(rows: TrackRecord[]): TrackRecord[] {

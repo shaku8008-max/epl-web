@@ -1,5 +1,6 @@
 import { getSupabaseClient } from "@/lib/supabase";
 import type {
+  BackfillRow,
   JevPrediction,
   GoalsPrediction,
   NnPrediction,
@@ -140,6 +141,14 @@ export async function getTrackRecord(): Promise<TrackRecord[]> {
     .order("fixture_date", { ascending: false });
   if (error) throw new Error(`track_record: ${error.message}`);
   return (data ?? []) as TrackRecord[];
+}
+
+// Backfilled (after the match) predictions from their own public table.
+export async function getBackfill(): Promise<BackfillRow[]> {
+  const supabase = getSupabaseClient();
+  const { data, error } = await supabase.from("backfill_predictions").select("*");
+  if (error) throw new Error(`backfill_predictions: ${error.message}`);
+  return (data ?? []) as BackfillRow[];
 }
 
 // Upcoming Jev fixtures, oldest first. "Today" is the UTC date (fixture dates

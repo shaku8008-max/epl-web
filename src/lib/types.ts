@@ -138,6 +138,26 @@ export type TrackRecord = {
   log_loss: number | null;
 };
 
+// Table `backfill_predictions`: predictions made after the match was played,
+// written by the Python project's backfill.py. Never part of the live record.
+export type BackfillRow = {
+  model_key: "nn" | "goals";
+  home: string;
+  away: string;
+  fixture_date: string;
+  model_version: string;
+  p_home: number;
+  p_draw: number;
+  p_away: number;
+  home_goals: number;
+  away_goals: number;
+  result: "H" | "D" | "A";
+  predicted_result: "H" | "D" | "A";
+  correct: boolean;
+  log_loss: number;
+  predicted_at: string;
+};
+
 // Table `results`: one row per played match, uploaded by the Python project.
 // Primary key (home, away, fixture_date).
 export type Result = {

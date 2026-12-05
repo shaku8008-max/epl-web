@@ -1,0 +1,186 @@
+// Summary card for one model on the track record page. Server component: it
+// only formats numbers, so no JavaScript is sent for it. The bar strip inside
+// is the one interactive part (see ModelResultStrip).
+
+import Card from "@/components/Card";
+import ModelResultStrip, { type ResultBar } from "@/components/ModelResultStrip";
+import { formatDateOnly } from "@/lib/format";
+import { fixtureKey, modelColour, modelSummary, type SharedMatch } from "@/lib/trackRecord";
+import type { TrackRecord } from "@/lib/types";
+
+// Random guessing (an even one third for each outcome) scores 1.0986.
+const RANDOM_LOG_LOSS = 1.0986;
+
+type Props = {
+  modelKey: string;
+  label: string;
+  rows: TrackRecord[]; // this model's live rows only
+  matches: SharedMatch[]; // the match list shared by all three cards
+  levelPercent: string[]; // other models showing the same whole percent
+  levelLogLoss: string[]; // other models showing the same 2-decimal log loss
+};
+
+const outcomeName = (outcome: TrackRecord["result"]) =>
+  outcome === "H" ? "Home" : outcome === "D" ? "Draw" : outcome === "A" ? "Away" : "unavailable";
+
+// The chance the model gave to the result that actually happened.
+function chanceForActualResult(row: TrackRecord): number | null {
+  const value =
+    row.result === "H" ? row.p_home : row.result === "D" ? row.p_draw : row.result === "A" ? row.p_away : null;
+  return typeof value === "number" && Number.isFinite(value) ? value : null;
+}
+
+function toBar(row: TrackRecord): ResultBar {
+  return {
+    key: `${row.model_key}-${fixtureKey(row)}`,
+    date: row.fixture_date ? formatDateOnly(row.fixture_date) : "Date unavailable",
+    match: `${row.home ?? "Home unavailable"} v ${row.away ?? "Away unavailable"}`,
+    score:
+      typeof row.home_goals === "number" && typeof row.away_goals === "number"
+        ? `${row.home_goals}-${row.away_goals}`
+        : "Score unavailable",
+    predicted: outcomeName(row.predicted_result),
+    actual: outcomeName(row.result),
+    probability: chanceForActualResult(row),
+    correct: row.correct,
+  };
+}
+
+// One slot per shared match: a bar where this model has a prediction, an empty
+// slot where it does not. The order comes from the shared list, so the same
+// column is the same match in every card.
+function toSlots(rows: TrackRecord[], matches: SharedMatch[]): (ResultBar | null)[] {
+  const rowByMatch = new Map<string, TrackRecord>();
+  for (const row of rows) {
+    const key = fixtureKey(row);
+    if (!rowByMatch.has(key)) rowByMatch.set(key, row);
+  }
+  return matches.map((match) => {
+    const row = rowByMatch.get(match.key);
+    return row ? toBar(row) : null;
+  });
+}
+
+// How far the model's average log loss sits from random guessing.
+function versusRandom(average: number | null): { text: string; tone: string } {
+  if (average === null) return { text: "No comparison with random guessing yet", tone: "text-muted" };
+  // Compare the numbers as displayed: the card shows 2 decimals, so a model
+  // that also shows 1.10 counts as level with random guessing.
+  if (average.toFixed(2) === RANDOM_LOG_LOSS.toFixed(2)) {
+    return { text: `Level with random guessing (${RANDOM_LOG_LOSS})`, tone: "text-muted" };
+  }
+  const gap = Math.abs(average - RANDOM_LOG_LOSS).toFixed(2);
+  return average < RANDOM_LOG_LOSS
+    ? { text: `${gap} better than random guessing (${RANDOM_LOG_LOSS})`, tone: "text-better" }
+    : { text: `${gap} worse than random guessing (${RANDOM_LOG_LOSS})`, tone: "text-worse" };
+}
+
+function listNames(names: string[]): string {
+  return names.length > 1 ? `${names[0]} and ${names[1]}` : names[0];
+}
+
+export default function ModelRecordCard({
+  modelKey,
+  label,
+  rows,
+  matches,
+  levelPercent,
+  levelLogLoss,
+}: Props) {
+  const colour = modelColour(modelKey);
+  // Headline numbers use every live match, even the ones the strip does not draw.
+  const stats = modelSummary(rows);
+  const slots = toSlots(rows, matches);
+  const percent = stats.correctPercentage === null ? null : Math.round(stats.correctPercentage * 100);
+  const random = versusRandom(stats.averageLogLoss);
+  const hasUnavailableBar = slots.some((bar) => bar !== null && (bar.probability === null || bar.correct === null));
+  const hasEmptySlot = slots.some((bar) => bar === null);
+
+  return (
+    <Card variant="white" className={colour.tint}>
+      <div className="flex items-center gap-2">
+        <span
+          aria-hidden="true"
+          className="h-2.5 w-2.5 shrink-0 rounded-full"
+          style={{ background: colour.line }}
+        />
+        <h2 className="font-heading text-2xl font-semibold">{label}</h2>
+      </div>
+
+      {stats.scored === 0 ? (
+        <p className="mt-4 text-muted">Collecting, 0 matches scored</p>
+      ) : (
+        <>
+          <p className="mt-4 font-tabular text-5xl font-bold leading-none">
+            {percent === null ? "–" : `${percent}%`}
+          </p>
+          <p className="mt-2 text-sm text-muted">
+            <span className="font-tabular">
+              {stats.correct} of {stats.scored}
+            </span>{" "}
+            correct
+          </p>
+          {levelPercent.length > 0 && (
+            <p className="mt-1 text-xs text-muted">
+              Level with {listNames(levelPercent)} on percent correct
+            </p>
+          )}
+
+          <dl className="mt-4 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+            <dt className="text-sm text-muted">Avg log loss (lower is better)</dt>
+            <dd className="font-tabular text-2xl font-semibold">
+              {stats.averageLogLoss === null ? "unavailable" : stats.averageLogLoss.toFixed(2)}
+            </dd>
+          </dl>
+          <p className={`mt-1 text-sm ${random.tone}`}>{random.text}</p>
+          {levelLogLoss.length > 0 && (
+            <p className="mt-1 text-xs text-muted">
+              Level with {listNames(levelLogLoss)} on avg log loss
+            </p>
+          )}
+
+          <ModelResultStrip slots={slots} modelKey={modelKey} modelName={label} />
+
+          {/* Legend: the fill pattern, not the colour, says correct or missed. */}
+          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted">
+            <span className="inline-flex items-center gap-1.5">
+              <span
+                aria-hidden="true"
+                className="h-3 w-2.5 rounded-t-sm"
+                style={{ background: colour.line }}
+              />
+              Solid: correct pick
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span
+                aria-hidden="true"
+                className="h-3 w-2.5 rounded-t-sm border-[1.5px]"
+                style={{ borderColor: colour.line }}
+              />
+              Outlined: missed
+            </span>
+            {hasUnavailableBar && (
+              <span className="inline-flex items-center gap-1.5">
+                <span
+                  aria-hidden="true"
+                  className="h-3 w-2.5 rounded-t-sm border-[1.5px] border-dashed"
+                  style={{ borderColor: colour.line }}
+                />
+                Dashed: data unavailable
+              </span>
+            )}
+            {hasEmptySlot && (
+              <span className="inline-flex items-center gap-1.5">
+                <span aria-hidden="true" className="h-3 w-2.5 rounded-t-sm bg-border/50" />
+                Empty: no prediction for that match
+              </span>
+            )}
+          </div>
+          <p className="mt-2 text-xs text-muted">
+            Bar height is the chance the model gave the actual result. Oldest match on the left, newest on the right.
+          </p>
+        </>
+      )}
+    </Card>
+  );
+}
