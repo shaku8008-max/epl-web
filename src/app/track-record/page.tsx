@@ -7,14 +7,14 @@ import TrackRecordPlayback from "@/components/TrackRecordPlayback";
 import TrackRecordTable from "@/components/TrackRecordTable";
 import LinkButton from "@/components/LinkButton";
 import { getBackfill, getTrackRecord } from "@/lib/data";
-import { modelSummary, sharedMatches, trackedModels, type ModelSummary } from "@/lib/trackRecord";
+import { modelSummary, sharedMatches, trackedModels, withBackfill, type ModelSummary } from "@/lib/trackRecord";
 import type { TrackRecord } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Track record",
-  description: "The live Premier League prediction record for all three models.",
+  description: "The Premier League prediction record for all three models, live and backfilled.",
 };
 
 async function loadTrackRecord(): Promise<TrackRecord[] | { error: string }> {
@@ -61,15 +61,17 @@ export default async function TrackRecordPage() {
     );
   }
 
-  // Optional section: it stays hidden if the backfill table cannot be read.
+  // Optional: if the backfill table cannot be read, the page shows live matches only.
   const backfill = await getBackfill().catch(() => []);
-  // A match that has a live prediction from a model is never also shown as backfilled.
+  // Live rows plus backfilled ones, for the summary cards and the correct picks graph.
+  const combined = withBackfill(result, backfill);
+  // The same backfilled matches, for the section that lists them on their own.
   const liveKeys = new Set(result.map((row) => `${row.model_key}|${row.home}|${row.away}|${row.fixture_date}`));
   const backfillOnly = backfill.filter(
     (row) => !liveKeys.has(`${row.model_key}|${row.home}|${row.away}|${row.fixture_date}`)
   );
 
-  const modelRows = trackedModels.map((model) => result.filter((row) => row.model_key === model.key));
+  const modelRows = trackedModels.map((model) => combined.filter((row) => row.model_key === model.key));
   const summaries = modelRows.map(modelSummary);
   // One match list for all three strips, so the same column is the same match.
   const matches = sharedMatches(modelRows.flat());
@@ -79,8 +81,14 @@ export default async function TrackRecordPage() {
       <ModelTabs />
       <h1 className="font-heading text-4xl font-bold tracking-tight text-primary lg:text-5xl">Track record</h1>
       <p className="mt-3 max-w-2xl text-lg leading-relaxed">
-        How the Lean, Neural network and Linear goals predictions have performed in live matches.
+        How the Lean, Neural network and Linear goals predictions have performed.
       </p>
+      {backfillOnly.length > 0 && (
+        <p className="mt-2 max-w-2xl text-sm text-muted">
+          The summary cards and the correct picks graph include backfilled predictions, made after the match for
+          matches with no live prediction. The log loss graph and the match table show live predictions only.
+        </p>
+      )}
 
       <>
             <div className="epl-sequence mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -98,7 +106,7 @@ export default async function TrackRecordPage() {
             </div>
 
             <p className="mt-4 text-sm text-muted">
-              The models have scored different numbers of matches, so read these cards as snapshots of small samples, not as a ranking. Two models are only called level when the numbers shown on their cards match: percent correct as a whole number, log loss to 2 decimals. Every strip uses the same list of matches, so the same column is the same match in all three cards, and an empty slot is a match that model did not predict.
+              These are small samples that include backfilled matches, so read the cards as snapshots, not as a ranking. Two models are only called level when the numbers shown on their cards match: percent correct as a whole number, log loss to 2 decimals. Every strip uses the same list of matches, so the same column is the same match in all three cards, and an empty slot is a match that model did not predict.
             </p>
 
              <LinkButton href="/lean" variant="cta" className="mt-5">Try a matchup</LinkButton>
@@ -107,7 +115,7 @@ export default async function TrackRecordPage() {
              Random guessing has a log loss of about 1.0986. Lower is better. Log loss rewards confident correct predictions and punishes confident wrong ones.
            </p>
 
-            <TrackRecordPlayback rows={result} />
+            <TrackRecordPlayback rows={combined} liveRows={result} />
 
              <TrackRecordTable rows={result} />
              <div className="mt-5">
@@ -126,8 +134,8 @@ export default async function TrackRecordPage() {
           <li>Lean&apos;s xG data feed has been stale since about late October, so recent Lean predictions use older xG.</li>
           <li>A prediction counts only if it was stored before the end of match day. This is an approximation; some earlier rounds are excluded because their stored predictions may have been overwritten after the matches.</li>
           <li>Lean and the Neural network are statistically tied on the 760-match backtest.</li>
-          <li>The live history started on Nov 6 for the Neural network and Nov 8 for Linear goals, later than Lean.</li>
-          <li>The three models started on different dates, so they have not all been scored on the same matches. Compare their averages with care.</li>
+          <li>The live history started on Nov 6 for the Neural network and Nov 8 for Linear goals, later than Lean. Matches without a live prediction are backfilled.</li>
+          <li>Backfilled predictions were made after the results were known. Each uses results from earlier days, but they are weaker evidence than live predictions.</li>
         </ul>
       </Card>
     </section>

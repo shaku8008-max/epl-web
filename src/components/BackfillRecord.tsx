@@ -24,7 +24,8 @@ export default function BackfillRecord({ rows }: { rows: BackfillRow[] }) {
       <h2 id="backfill-title" className="font-heading text-2xl font-semibold lg:text-3xl">Backfilled, not live</h2>
       <p className="mt-2 max-w-2xl text-muted">
         These predictions were made after the matches were played, only for matches with no live prediction from
-        that model. Each one uses results from earlier days. They are not counted in the live record above.
+        that model. Each one uses results from earlier days. They are included in the summary cards and the correct
+        picks graph above, marked as backfilled.
         Lean also uses saved xG data, so its backfill is a close reconstruction.
       </p>
 

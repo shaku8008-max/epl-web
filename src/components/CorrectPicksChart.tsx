@@ -82,6 +82,10 @@ export default function CorrectPicksChart({ rows, series, timeline, selectedMode
   // The model this chart singles out, if it can be drawn.
   const selected = selectedModel ? drawable.find((s) => s.modelKey === selectedModel) ?? null : null;
   const selectedPoints = selected ? hitSeries.find((s) => s.modelKey === selected.modelKey)?.points ?? [] : [];
+  // Only a model this chart can draw is singled out. A selected model with too
+  // few matches to draw leaves the chart looking as if nothing were selected,
+  // rather than dimming every line with nothing highlighted.
+  const pick = selected?.modelKey ?? null;
 
   useEffect(() => {
     const dismiss = (e: PointerEvent) => {
@@ -105,7 +109,7 @@ export default function CorrectPicksChart({ rows, series, timeline, selectedMode
     const r = e.currentTarget.getBoundingClientRect();
     const px = ((e.clientX - r.left) / r.width) * W;
     const py = ((e.clientY - r.top) / r.height) * H;
-    const hit = hitChartLine(px, py, hitSeries, selectedModel);
+    const hit = hitChartLine(px, py, hitSeries, pick);
     const onLine = hit !== null && hit.distance <= 14;
     // A click inside the selected model's filled area counts as a click on
     // that model, so the area is a target as well as the thin line. A click on
@@ -139,7 +143,7 @@ export default function CorrectPicksChart({ rows, series, timeline, selectedMode
     if (!s) return;
     const i = Math.max(0, Math.min(s.points.length - 1, (active?.index ?? 0) + (e.key === "ArrowRight" ? 1 : -1)));
     const p = s.points[i];
-    const hit = hitChartLine(x(p.position), y(p.correct), hitSeries, selectedModel);
+    const hit = hitChartLine(x(p.position), y(p.correct), hitSeries, pick);
     setActive({ modelKey: s.modelKey, index: i, alsoModels: hit?.alsoModels ?? [] });
   };
 
@@ -151,13 +155,13 @@ export default function CorrectPicksChart({ rows, series, timeline, selectedMode
   // others even when two models share exactly the same points.
   const ordered = [...drawable].sort(
     (a, b) =>
-      Number(selectedModel === a.modelKey || (!selectedModel && active?.modelKey === a.modelKey)) -
-      Number(selectedModel === b.modelKey || (!selectedModel && active?.modelKey === b.modelKey)),
+      Number(pick === a.modelKey || (!pick && active?.modelKey === a.modelKey)) -
+      Number(pick === b.modelKey || (!pick && active?.modelKey === b.modelKey)),
   );
   const opacity = Object.fromEntries(
     drawable.map((v) => [
       v.modelKey,
-      selectedModel ? (selectedModel === v.modelKey ? 1 : PALER) : active?.modelKey === v.modelKey ? 1 : PALE,
+      pick ? (pick === v.modelKey ? 1 : PALER) : active?.modelKey === v.modelKey ? 1 : PALE,
     ]),
   );
 
@@ -227,7 +231,7 @@ export default function CorrectPicksChart({ rows, series, timeline, selectedMode
           xAtPosition={x}
           y={y}
           opacityByModel={opacity}
-          selectedModel={selectedModel}
+          selectedModel={pick}
           lines={ordered.map((v) => ({
             modelKey: v.modelKey,
             colour: modelColour(v.modelKey).line,
@@ -247,10 +251,10 @@ export default function CorrectPicksChart({ rows, series, timeline, selectedMode
             strokeDasharray="5 4"
           />
           {ordered.map((v) => {
-            const strong = selectedModel === v.modelKey || (!selectedModel && active?.modelKey === v.modelKey);
+            const strong = pick === v.modelKey || (!pick && active?.modelKey === v.modelKey);
             const end = v.points[v.points.length - 1];
             return (
-              <g key={v.modelKey} className="epl-chart-series" opacity={strong ? 1 : selectedModel ? PALER : PALE}>
+              <g key={v.modelKey} className="epl-chart-series" opacity={strong ? 1 : pick ? PALER : PALE}>
                 <polyline
                   className="epl-chart-line epl-chart-line--draw"
                   points={v.points.map((p) => `${x(p.position)},${y(p.correct)}`).join(" ")}
@@ -267,11 +271,14 @@ export default function CorrectPicksChart({ rows, series, timeline, selectedMode
                     cx={x(p.position)}
                     cy={y(p.correct)}
                     r={active?.modelKey === v.modelKey && active.index === i ? 5 : strong ? 3.5 : 2.5}
-                    fill={modelColour(v.modelKey).line}
+                    // Hollow point = backfilled (predicted after the match).
+                    fill={p.row.backfilled ? "white" : modelColour(v.modelKey).line}
+                    stroke={p.row.backfilled ? modelColour(v.modelKey).line : "none"}
+                    strokeWidth={1.5}
                   />
                 ))}
                 {/* The selected model gets a marked end point. */}
-                {selectedModel === v.modelKey && (
+                {pick === v.modelKey && (
                   <circle
                     className="epl-chart-point"
                     cx={x(end.position)}
@@ -293,10 +300,10 @@ export default function CorrectPicksChart({ rows, series, timeline, selectedMode
           <button
             type="button"
             key={v.modelKey}
-            aria-pressed={selectedModel === v.modelKey}
+            aria-pressed={pick === v.modelKey}
             onClick={() => onToggleModel(v.modelKey)}
             onKeyDown={(event) => { if (event.key === "Escape") { event.preventDefault(); onToggleModel(""); } }}
-            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-button border px-1 py-1 transition-[background-color,border-color,opacity] hover:border-primary hover:bg-tint motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-ink focus-visible:outline-offset-2 focus-visible:ring-2 focus-visible:ring-ink ${selectedModel === v.modelKey ? "border-edge bg-tint font-semibold text-ink" : "border-transparent"} ${selectedModel && selectedModel !== v.modelKey ? "opacity-60" : ""}`}
+            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-button border px-1 py-1 transition-[background-color,border-color,opacity] hover:border-primary hover:bg-tint motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-ink focus-visible:outline-offset-2 focus-visible:ring-2 focus-visible:ring-ink ${pick === v.modelKey ? "border-edge bg-tint font-semibold text-ink" : "border-transparent"} ${pick && pick !== v.modelKey ? "opacity-60" : ""}`}
           >
             <span className="inline-block h-0.5 w-5" style={{ backgroundColor: modelColour(v.modelKey).line }} />
             {modelLabel(v.modelKey)}
@@ -306,6 +313,12 @@ export default function CorrectPicksChart({ rows, series, timeline, selectedMode
           <span className="inline-block w-5 border-t-2 border-dashed border-muted" />
           Random guessing
         </span>
+        {rows.some((row) => row.backfilled) && (
+          <span className="inline-flex items-center gap-1.5">
+            <span className="inline-block h-2.5 w-2.5 rounded-full border-[1.5px] border-muted bg-white" />
+            Hollow point: backfilled
+          </span>
+        )}
       </div>
       {p && s && active && (
         <div
@@ -321,11 +334,12 @@ export default function CorrectPicksChart({ rows, series, timeline, selectedMode
               animates, so the tooltip cannot drift off its point. */}
           <div className="epl-popover-enter">
             <p className="font-heading text-xl font-bold leading-none tabular" style={{ color: modelColour(active.modelKey).line }}>
-              Correct so far: {p.correct} of {p.position + 1} ({Math.round((p.correct / (p.position + 1)) * 100)}%)
+              Correct so far: {p.correct} of {active.index + 1} ({Math.round((p.correct / (active.index + 1)) * 100)}%)
             </p>
             <p className="mt-2 text-xs font-semibold">{modelLabel(active.modelKey)}</p>
             <p className="mt-2 truncate text-xs font-semibold">{p.row.home ?? "Home unavailable"} v {p.row.away ?? "Away unavailable"}</p>
             <p className="text-xs text-muted">{dateOf(p)}</p>
+            {p.row.backfilled && <p className="text-xs font-semibold">Backfilled: predicted after the match</p>}
             <p className="text-xs text-muted">{outcome(p.row.predicted_result)}</p>
             <p className="text-xs text-muted">{p.row.correct === true ? "✓ Correct" : p.row.correct === false ? "✕ Incorrect" : "Correctness unavailable"}</p>
             {active.alsoModels.length > 0 && <p className="mt-1 text-xs text-muted">Also: {active.alsoModels.map(modelLabel).join(", ")} (same point)</p>}

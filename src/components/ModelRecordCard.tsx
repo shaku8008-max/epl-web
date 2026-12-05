@@ -21,7 +21,7 @@ const RANDOM_LOG_LOSS = 1.0986;
 type Props = {
   modelKey: string;
   label: string;
-  rows: TrackRecord[]; // this model's live rows only
+  rows: TrackRecord[]; // this model's rows, live and backfilled
   matches: SharedMatch[]; // the match list shared by all three cards
   levelPercent: string[]; // other models showing the same whole percent
   levelLogLoss: string[]; // other models showing the same 2-decimal log loss
@@ -50,6 +50,7 @@ function toBar(row: TrackRecord): ResultBar {
     actual: outcomeName(row.result),
     probability: chanceForActualResult(row),
     correct: row.correct,
+    backfilled: row.backfilled === true,
   };
 }
 
@@ -95,7 +96,8 @@ export default function ModelRecordCard({
   levelLogLoss,
 }: Props) {
   const colour = modelColour(modelKey);
-  // Headline numbers use every live match, even the ones the strip does not draw.
+  // Headline numbers use every match, even the ones the strip does not draw.
+  const backfilledCount = rows.filter((row) => row.backfilled).length;
   const stats = modelSummary(rows);
   const slots = toSlots(rows, matches);
   const percent = stats.correctPercentage === null ? null : Math.round(stats.correctPercentage * 100);
@@ -141,6 +143,11 @@ export default function ModelRecordCard({
             </span>{" "}
             correct
           </p>
+          {backfilledCount > 0 && (
+            <p className="mt-1 text-xs text-muted">
+              {stats.scored - backfilledCount} live · {backfilledCount} backfilled
+            </p>
+          )}
           {levelPercent.length > 0 && (
             <p className="mt-1 text-xs text-muted">
               Level with {listNames(levelPercent)} on percent correct
@@ -186,6 +193,12 @@ export default function ModelRecordCard({
                 />
                 Outlined: missed
               </span>
+              {backfilledCount > 0 && (
+                <span className="inline-flex items-center gap-1.5">
+                  <span aria-hidden="true" className="h-[3px] w-3 bg-muted" />
+                  Underlined: backfilled
+                </span>
+              )}
               <span className={`inline-flex items-center gap-1.5 ${unavailableLegendClass}`}>
                 <span
                   aria-hidden="true"

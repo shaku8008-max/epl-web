@@ -136,6 +136,7 @@ export type TrackRecord = {
   predicted_result: "H" | "D" | "A" | null;
   correct: boolean | null;
   log_loss: number | null;
+  backfilled?: boolean; // true when the prediction was made after the match
 };
 
 // Table `backfill_predictions`: predictions made after the match was played,

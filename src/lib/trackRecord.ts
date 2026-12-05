@@ -1,4 +1,4 @@
-import type { TrackRecord } from "@/lib/types";
+import type { BackfillRow, TrackRecord } from "@/lib/types";
 
 export const trackedModels = [
   { key: "lean", label: "Lean" },
@@ -24,6 +24,17 @@ export function modelColour(modelKey: string) {
 
 export function modelLabel(key: string): string {
   return trackedModels.find((model) => model.key === key)?.label ?? key;
+}
+
+// Live rows plus backfilled rows in one list. A match with a live prediction from a
+// model keeps the live one. Backfilled rows are flagged so the page can mark them.
+export function withBackfill(live: TrackRecord[], backfill: BackfillRow[]): TrackRecord[] {
+  const key = (row: TrackRecord | BackfillRow) => `${row.model_key}|${row.home}|${row.away}|${row.fixture_date}`;
+  const liveKeys = new Set(live.map(key));
+  const added: TrackRecord[] = backfill
+    .filter((row) => !liveKeys.has(key(row)))
+    .map((row) => ({ ...row, model: null, backfilled: true }));
+  return [...live, ...added];
 }
 
 export type ModelSummary = {

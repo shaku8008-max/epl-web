@@ -16,6 +16,7 @@ export type ResultBar = {
   actual: string;
   probability: number | null; // chance the model gave the actual result, 0 to 1
   correct: boolean | null;
+  backfilled: boolean; // predicted after the match
 };
 
 type Props = {
@@ -41,7 +42,7 @@ function verdict(correct: boolean | null): string {
 
 // Screen-reader text for one bar: the same facts the tooltip shows.
 function describe(bar: ResultBar): string {
-  return `${bar.date}: ${bar.match}, ${bar.score}. Predicted ${bar.predicted}, actual ${bar.actual}. Chance given to the actual result: ${wholePercent(bar.probability)}. ${verdict(bar.correct)}.`;
+  return `${bar.date}: ${bar.match}, ${bar.score}. Predicted ${bar.predicted}, actual ${bar.actual}. Chance given to the actual result: ${wholePercent(bar.probability)}. ${verdict(bar.correct)}.${bar.backfilled ? " Backfilled: predicted after the match." : ""}`;
 }
 
 // True below the sm breakpoint. The oldest slots are hidden with CSS, but the
@@ -168,6 +169,8 @@ export default function ModelResultStrip({ slots, modelKey, modelName }: Props) 
             <div key={bar.key} className={`relative min-w-0 flex-1 ${hidden}`}>
               {/* Faint full-height track behind every slot. */}
               <span aria-hidden="true" className="absolute inset-0 rounded-t-sm bg-border/50" />
+              {/* Line under the slot: this prediction was backfilled. */}
+              {bar.backfilled && <span aria-hidden="true" className="absolute inset-x-0 -bottom-1.5 h-[3px] bg-muted" />}
               <button
                 type="button"
                 aria-label={describe(bar)}
@@ -221,6 +224,7 @@ export default function ModelResultStrip({ slots, modelKey, modelName }: Props) 
           <p className="text-xs text-muted">
             Chance given to the actual result: {wholePercent(activeBar.probability)}
           </p>
+          {activeBar.backfilled && <p className="text-xs font-semibold">Backfilled: predicted after the match</p>}
           <p className="mt-1 text-xs font-semibold">
             {activeBar.correct === true ? "✓ " : activeBar.correct === false ? "✕ " : ""}
             {verdict(activeBar.correct)}
