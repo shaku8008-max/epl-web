@@ -805,16 +805,6 @@ li {
   cursor: pointer;
 }
 
-.model-stack-card__link {
-  display: block;
-  padding: 0 0.75rem 0.75rem;
-  color: var(--color-ink);
-  font-size: 0.75rem;
-  line-height: 1.25;
-  text-decoration: underline;
-  text-decoration-color: var(--color-ink);
-}
-
 .model-stack-card--selected {
   border-width: 2px;
   box-shadow: 0 1px 3px oklch(from var(--color-ink) l c h / 0.14);
@@ -828,8 +818,7 @@ li {
   content: "";
 }
 
-.model-stack-card__select:focus-visible,
-.model-stack-card__link:focus-visible {
+.model-stack-card__select:focus-visible {
   outline: 2px solid var(--color-edge);
   outline-offset: -2px;
 }

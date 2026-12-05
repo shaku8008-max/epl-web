@@ -70,14 +70,14 @@ export default function ModelStack({ models }: ModelStackProps) {
               >
                 <span className={`model-stack-card__face ${colour.tint}`}>
                   {face}
-                  <span className="model-stack-card__open">{isCurrent ? "You are here" : "Open predictions"}</span>
+                  {isCurrent && <span className="model-stack-card__open">You are here</span>}
                 </span>
               </Link>
             );
           }
 
-          // Track record: a button selects or clears the model, and the link
-          // sits next to it. A link inside a button is not allowed.
+          // Track record: a button selects or clears the model. The model pages
+          // are reached from the tabs at the top.
           return (
             <div
               key={model.modelKey}
@@ -101,9 +101,6 @@ export default function ModelStack({ models }: ModelStackProps) {
                   {isSelected ? "Selected on the chart" : "Select to highlight on the chart"}
                 </span>
               </button>
-              <Link href={model.href} className="model-stack-card__link">
-                Open predictions
-              </Link>
             </div>
           );
         })}
