@@ -12,7 +12,7 @@ export function compareDisplayedStats(
 
   const best = lowerIsBetter ? Math.min(...available) : Math.max(...available);
   const worst = lowerIsBetter ? Math.max(...available) : Math.min(...available);
-  if (worst - best <= tolerance) {
+  if (Math.abs(worst - best) <= tolerance) {
     return numbers.map((value) => (value === null ? "none" : "level"));
   }
 
