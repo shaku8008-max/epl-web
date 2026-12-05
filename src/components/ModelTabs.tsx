@@ -8,10 +8,10 @@ import CtaContent from "@/components/CtaContent";
 
 const models = [
   { href: "/track-record", label: "Track record" },
+  { href: "/outcomes", label: "Outcomes" },
   { href: "/lean", label: "Lean" },
   { href: "/neural", label: "Neural network" },
   { href: "/goals", label: "Linear goals" },
-  { href: "/outcomes", label: "Outcomes" },
   { href: "/neural/outlook", label: "Season outlook" },
 ];
 

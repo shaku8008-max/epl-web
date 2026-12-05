@@ -7,6 +7,7 @@ import TrackRecordPlayback from "@/components/TrackRecordPlayback";
 import TrackRecordTable from "@/components/TrackRecordTable";
 import LinkButton from "@/components/LinkButton";
 import { getBackfill, getTrackRecord } from "@/lib/data";
+import { compareDisplayedStats } from "@/lib/statComparison";
 import { modelSummary, trackedModels, withBackfill, type ModelSummary } from "@/lib/trackRecord";
 import type { TrackRecord } from "@/lib/types";
 
@@ -73,6 +74,8 @@ export default async function TrackRecordPage() {
 
   const modelRows = trackedModels.map((model) => combined.filter((row) => row.model_key === model.key));
   const summaries = modelRows.map(modelSummary);
+  const percentRanks = compareDisplayedStats(summaries.map(shownPercent), false, 3);
+  const logLossRanks = compareDisplayedStats(summaries.map(shownLogLoss), true, 0.02);
 
   return (
     <section className="lg:w-[min(80rem,calc(100vw_-_2rem))] lg:ml-[calc((100%_-_min(80rem,calc(100vw_-_2rem)))/2)]">
@@ -98,12 +101,14 @@ export default async function TrackRecordPage() {
                 rows={modelRows[index]}
                 levelPercent={levelWith(summaries, index, shownPercent)}
                 levelLogLoss={levelWith(summaries, index, shownLogLoss)}
+                percentRank={percentRanks[index]}
+                logLossRank={logLossRanks[index]}
               />
             ))}
             </div>
 
             <p className="mt-4 text-sm text-muted">
-              These are small samples that include backfilled matches, so read the cards as snapshots, not as a ranking. Two models are only called level when the numbers shown on their cards match: percent correct as a whole number, log loss to 2 decimals.
+              These are small samples and gaps between models are often small, so read the cards as snapshots, not as a ranking. Highlight labels compare the displayed percent correct and log loss figures; close values are shown as level.
             </p>
 
              <LinkButton href="/lean" variant="cta" className="mt-5">Try a matchup</LinkButton>

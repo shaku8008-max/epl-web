@@ -1,6 +1,7 @@
 import Card from "@/components/Card";
-import SummaryHeadline, { type Comparison } from "@/components/SummaryHeadline";
+import SummaryHeadline, { statHighlight, type Comparison } from "@/components/SummaryHeadline";
 import { outcomes, summariseOutcomes } from "@/lib/outcomes";
+import type { StatRank } from "@/lib/statComparison";
 import { modelColour } from "@/lib/trackRecord";
 import type { TrackRecord } from "@/lib/types";
 
@@ -8,6 +9,8 @@ type Props = {
   modelKey: string;
   label: string;
   rows: TrackRecord[];
+  rightRanks: StatRank[];
+  caughtRanks: StatRank[];
 };
 
 function outcomeComparison(correct: number, picked: number, happened: number, total: number, singular: string): Comparison | undefined {
@@ -23,7 +26,7 @@ function outcomeComparison(correct: number, picked: number, happened: number, to
   };
 }
 
-export default function OutcomeModelCard({ modelKey, label, rows }: Props) {
+export default function OutcomeModelCard({ modelKey, label, rows, rightRanks, caughtRanks }: Props) {
   const colour = modelColour(modelKey);
   const summary = summariseOutcomes(rows);
 
@@ -38,7 +41,7 @@ export default function OutcomeModelCard({ modelKey, label, rows }: Props) {
       </p>
 
       <div className="mt-5 grid flex-1 grid-rows-3 divide-y divide-edge">
-        {outcomes.map((outcome) => {
+        {outcomes.map((outcome, index) => {
           const stats = summary.outcomes[outcome.key];
           const percent = stats.picked > 0 ? Math.round((stats.correct / stats.picked) * 100) : null;
           const comparison = outcomeComparison(stats.correct, stats.picked, stats.happened, summary.total, outcome.singular);
@@ -51,11 +54,13 @@ export default function OutcomeModelCard({ modelKey, label, rows }: Props) {
                   unit={percent === null ? undefined : "%"}
                   label={percent === null ? "Never picked" : <><span>Right when picked</span><span className="mt-1 block font-tabular text-xs">{stats.correct} of {stats.picked} picks right</span></>}
                   comparison={comparison}
+                  highlight={percent === null ? undefined : statHighlight(rightRanks[index], false)}
                 />
                 <SummaryHeadline
                   value={stats.happened === 0 ? "–" : String(Math.round((stats.caught / stats.happened) * 100))}
                   unit={stats.happened === 0 ? undefined : "%"}
                   label={stats.happened === 0 ? `No ${outcome.singular}s yet` : <><span>Caught when it happened</span><span className="mt-1 block font-tabular text-xs">{stats.caught} of {stats.happened} caught</span></>}
+                  highlight={stats.happened === 0 ? undefined : statHighlight(caughtRanks[index], false)}
                 />
               </div>
             </section>

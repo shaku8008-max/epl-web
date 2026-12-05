@@ -3,6 +3,7 @@
 // already formatted and no JavaScript is sent for it. Another page reuses it.
 
 import type { ReactNode } from "react";
+import type { StatRank } from "@/lib/statComparison";
 
 // "better" and "worse" get an arrow and a colour. "level" (the same when
 // rounded) and "none" (nothing to compare yet) stay neutral and show no arrow.
@@ -16,12 +17,24 @@ export type Comparison = {
   text: string; // muted words, e.g. "better than random guessing"
 };
 
+export type StatHighlight = { rank: Exclude<StatRank, "none">; label: string };
+
 type Props = {
   value: string; // headline figure, e.g. "57"
   unit?: string; // smaller muted sign beside it, e.g. "%"
   label: ReactNode; // muted line under the figure; wrap figures in font-tabular
   comparison?: Comparison;
+  highlight?: StatHighlight;
 };
+
+export function statHighlight(rank: StatRank, lowerIsBetter: boolean): StatHighlight | undefined {
+  if (rank === "none") return undefined;
+  if (rank === "level") return { rank, label: "Level" };
+  const label = lowerIsBetter
+    ? rank === "best" ? "Best" : rank === "worst" ? "Worst" : "Middle"
+    : rank === "best" ? "Highest" : rank === "worst" ? "Lowest" : "Middle";
+  return { rank, label };
+}
 
 const TONES: Record<ComparisonTone, { badge: string; value: string }> = {
   better: { badge: "bg-better-soft text-better", value: "text-better" },
@@ -50,16 +63,26 @@ function Arrow({ tone }: { tone: ComparisonTone }) {
   return null;
 }
 
-export default function SummaryHeadline({ value, unit, label, comparison }: Props) {
+const HIGHLIGHT_CLASSES: Record<Exclude<StatRank, "none">, string> = {
+  best: "bg-better-soft",
+  middle: "bg-tint",
+  worst: "bg-worse-soft",
+  level: "bg-tint",
+};
+
+export default function SummaryHeadline({ value, unit, label, comparison, highlight }: Props) {
   const tone = comparison ? TONES[comparison.tone] : null;
 
   return (
     <div>
-      <p className="mt-3 flex items-baseline gap-1">
-        <span className="font-tabular text-6xl font-bold leading-none">{value}</span>
-        {unit && <span className="font-tabular text-2xl font-semibold text-muted">{unit}</span>}
-      </p>
-      <p className="mt-2 text-sm text-muted">{label}</p>
+      <div className={highlight ? `rounded-button px-2 py-2 ${HIGHLIGHT_CLASSES[highlight.rank]}` : undefined}>
+        <p className="mt-1 flex items-baseline gap-2">
+          <span className="font-tabular text-6xl font-bold leading-none">{value}</span>
+          {unit && <span className="font-tabular text-2xl font-semibold text-muted">{unit}</span>}
+          {highlight && <span className="text-xs font-medium text-muted">{highlight.label}</span>}
+        </p>
+        <p className="mt-2 text-sm text-muted">{label}</p>
+      </div>
 
       {comparison && tone && (
         <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">

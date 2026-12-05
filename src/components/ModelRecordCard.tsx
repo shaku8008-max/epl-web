@@ -2,8 +2,9 @@
 // only formats numbers, so no JavaScript is sent for it.
 
 import Card from "@/components/Card";
-import SummaryHeadline, { type Comparison } from "@/components/SummaryHeadline";
+import SummaryHeadline, { statHighlight, type Comparison } from "@/components/SummaryHeadline";
 import { modelColour, modelSummary } from "@/lib/trackRecord";
+import type { StatRank } from "@/lib/statComparison";
 import type { TrackRecord } from "@/lib/types";
 
 // Random guessing (an even one third for each outcome) scores 1.0986.
@@ -15,6 +16,8 @@ type Props = {
   rows: TrackRecord[]; // this model's rows, live and backfilled
   levelPercent: string[]; // other models showing the same whole percent
   levelLogLoss: string[]; // other models showing the same 2-decimal log loss
+  percentRank: StatRank;
+  logLossRank: StatRank;
 };
 
 // How far the model's average log loss sits from random guessing.
@@ -41,6 +44,8 @@ export default function ModelRecordCard({
   rows,
   levelPercent,
   levelLogLoss,
+  percentRank,
+  logLossRank,
 }: Props) {
   const colour = modelColour(modelKey);
   // Headline numbers use every match this model has, live and backfilled.
@@ -76,6 +81,7 @@ export default function ModelRecordCard({
               </>
             }
             comparison={random}
+            highlight={statHighlight(percentRank, false)}
           />
 
           <div className="mt-5 border-t border-edge pt-4">
@@ -90,12 +96,15 @@ export default function ModelRecordCard({
               </p>
             )}
 
-            <dl className="mt-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-              <dt className="text-sm text-muted">Avg log loss (lower is better)</dt>
-              <dd className="font-tabular text-2xl font-semibold">
-                {stats.averageLogLoss === null ? "unavailable" : stats.averageLogLoss.toFixed(2)}
-              </dd>
-            </dl>
+            <div className={logLossRank === "none" ? undefined : `rounded-button px-2 py-2 ${logLossRank === "best" ? "bg-better-soft" : logLossRank === "worst" ? "bg-worse-soft" : "bg-tint"}`}>
+              <dl className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                <dt className="text-sm text-muted">Avg log loss (lower is better)</dt>
+                <dd className="flex items-baseline gap-2 font-tabular text-2xl font-semibold">
+                  {stats.averageLogLoss === null ? "unavailable" : stats.averageLogLoss.toFixed(2)}
+                  {statHighlight(logLossRank, true)?.label && <span className="font-body text-xs font-medium text-muted">{statHighlight(logLossRank, true)?.label}</span>}
+                </dd>
+              </dl>
+            </div>
             {levelLogLoss.length > 0 && (
               <p className="mt-1 text-xs text-muted">
                 Level with {listNames(levelLogLoss)} on avg log loss

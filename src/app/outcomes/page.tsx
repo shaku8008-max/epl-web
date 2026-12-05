@@ -3,6 +3,8 @@ import Card from "@/components/Card";
 import ModelTabs from "@/components/ModelTabs";
 import OutcomeModelCard from "@/components/OutcomeModelCard";
 import { getBackfill, getTrackRecord } from "@/lib/data";
+import { outcomes, summariseOutcomes } from "@/lib/outcomes";
+import { compareDisplayedStats } from "@/lib/statComparison";
 import { trackedModels, withBackfill } from "@/lib/trackRecord";
 import type { TrackRecord } from "@/lib/types";
 
@@ -41,6 +43,28 @@ export default async function OutcomesPage() {
   // Backfill is optional, matching the track-record page's degraded fallback.
   const backfill = await getBackfill().catch(() => []);
   const combined = withBackfill(result, backfill);
+  const modelRows = trackedModels.map((model) => combined.filter((row) => row.model_key === model.key));
+  const summaries = modelRows.map(summariseOutcomes);
+  const rightRanks = outcomes.map((outcome) =>
+    compareDisplayedStats(
+      summaries.map((summary) => {
+        const stats = summary.outcomes[outcome.key];
+        return stats.picked > 0 ? String(Math.round((stats.correct / stats.picked) * 100)) : null;
+      }),
+      false,
+      3
+    )
+  );
+  const caughtRanks = outcomes.map((outcome) =>
+    compareDisplayedStats(
+      summaries.map((summary) => {
+        const stats = summary.outcomes[outcome.key];
+        return stats.happened > 0 ? String(Math.round((stats.caught / stats.happened) * 100)) : null;
+      }),
+      false,
+      3
+    )
+  );
 
   return (
     <section className="lg:w-[min(80rem,calc(100vw_-_2rem))] lg:ml-[calc((100%_-_min(80rem,calc(100vw_-_2rem)))/2)]">
@@ -51,15 +75,20 @@ export default async function OutcomesPage() {
       </p>
 
       <div className="epl-sequence mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {trackedModels.map((model) => (
+        {trackedModels.map((model, index) => (
           <OutcomeModelCard
             key={model.key}
             modelKey={model.key}
             label={model.label}
-            rows={combined.filter((row) => row.model_key === model.key)}
+            rows={modelRows[index]}
+            rightRanks={rightRanks.map((ranks) => ranks[index])}
+            caughtRanks={caughtRanks.map((ranks) => ranks[index])}
           />
         ))}
       </div>
+      <p className="mt-4 text-sm text-muted">
+        These are small samples, and gaps between models are often small. Highlight labels compare the displayed outcome percentages rather than implying a ranking.
+      </p>
     </section>
   );
 }
