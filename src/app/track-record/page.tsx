@@ -7,7 +7,7 @@ import TrackRecordPlayback from "@/components/TrackRecordPlayback";
 import TrackRecordTable from "@/components/TrackRecordTable";
 import LinkButton from "@/components/LinkButton";
 import { getBackfill, getTrackRecord } from "@/lib/data";
-import { modelSummary, sharedMatches, trackedModels, withBackfill, type ModelSummary } from "@/lib/trackRecord";
+import { modelSummary, trackedModels, withBackfill, type ModelSummary } from "@/lib/trackRecord";
 import type { TrackRecord } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -73,8 +73,6 @@ export default async function TrackRecordPage() {
 
   const modelRows = trackedModels.map((model) => combined.filter((row) => row.model_key === model.key));
   const summaries = modelRows.map(modelSummary);
-  // One match list for all three strips, so the same column is the same match.
-  const matches = sharedMatches(modelRows.flat());
 
   return (
     <section className="lg:w-[min(80rem,calc(100vw_-_2rem))] lg:ml-[calc((100%_-_min(80rem,calc(100vw_-_2rem)))/2)]">
@@ -98,7 +96,6 @@ export default async function TrackRecordPage() {
                 modelKey={model.key}
                 label={model.label}
                 rows={modelRows[index]}
-                matches={matches}
                 levelPercent={levelWith(summaries, index, shownPercent)}
                 levelLogLoss={levelWith(summaries, index, shownLogLoss)}
               />
@@ -106,7 +103,7 @@ export default async function TrackRecordPage() {
             </div>
 
             <p className="mt-4 text-sm text-muted">
-              These are small samples that include backfilled matches, so read the cards as snapshots, not as a ranking. Two models are only called level when the numbers shown on their cards match: percent correct as a whole number, log loss to 2 decimals. Every strip uses the same list of matches, so the same column is the same match in all three cards, and an empty slot is a match that model did not predict.
+              These are small samples that include backfilled matches, so read the cards as snapshots, not as a ranking. Two models are only called level when the numbers shown on their cards match: percent correct as a whole number, log loss to 2 decimals.
             </p>
 
              <LinkButton href="/lean" variant="cta" className="mt-5">Try a matchup</LinkButton>

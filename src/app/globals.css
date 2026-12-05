@@ -534,29 +534,6 @@ li {
   }
 }
 
-/* Track-record result strips: each bar is revealed from the baseline, oldest
-   first. The delay is set inline per bar and capped there. */
-@keyframes epl-bar-grow {
-  from {
-    clip-path: inset(100% 0 0 0);
-  }
-  to {
-    clip-path: inset(0 0 0 0);
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .epl-result-bar {
-    animation: epl-bar-grow 500ms cubic-bezier(0.16, 1, 0.3, 1) both;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .epl-result-bar {
-    animation: none;
-  }
-}
-
 @keyframes epl-line-draw {
   from {
     stroke-dashoffset: 1;

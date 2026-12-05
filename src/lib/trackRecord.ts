@@ -6,12 +6,6 @@ export const trackedModels = [
   { key: "goals", label: "Linear goals" },
 ] as const;
 
-// Most matches one summary strip draws: 60 on wide screens, 30 below sm. The
-// strip hides older slots, and the card's legend has to know which slots those
-// are, so both files read the limits from here.
-export const STRIP_WIDE_SLOTS = 60;
-export const STRIP_SMALL_SLOTS = 30;
-
 export const modelColours: Record<string, { line: string; text: string; tint: string }> = {
   lean: { line: "var(--color-model-lean)", text: "text-model-lean", tint: "bg-model-lean-soft" },
   nn: { line: "var(--color-model-nn)", text: "text-model-nn", tint: "bg-model-nn-soft" },
@@ -119,33 +113,6 @@ function validLogLoss(row: TrackRecord): row is TrackRecord & { log_loss: number
 
 export function fixtureKey(row: Pick<TrackRecord, "fixture_date" | "home" | "away">): string {
   return `${row.fixture_date ?? ""}|${row.home ?? ""}|${row.away ?? ""}`;
-}
-
-export type SharedMatch = {
-  key: string;
-  fixtureDate: string | null;
-  home: string | null;
-  away: string | null;
-};
-
-// One match list for all three summary strips: every distinct fixture in the
-// live rows, oldest first, then by home team, then by away team. Every strip
-// uses this list as its slots, so the same column is the same match in all
-// three cards.
-export function sharedMatches(rows: TrackRecord[]): SharedMatch[] {
-  const matches = new Map<string, SharedMatch>();
-  for (const row of rows) {
-    const key = fixtureKey(row);
-    if (!matches.has(key)) {
-      matches.set(key, { key, fixtureDate: row.fixture_date, home: row.home, away: row.away });
-    }
-  }
-  return [...matches.values()].sort(
-    (a, b) =>
-      (a.fixtureDate ?? "").localeCompare(b.fixtureDate ?? "") ||
-      (a.home ?? "").localeCompare(b.home ?? "") ||
-      (a.away ?? "").localeCompare(b.away ?? "")
-  );
 }
 
 export function orderedFixtures(rows: TrackRecord[]): TrackRecord[] {
