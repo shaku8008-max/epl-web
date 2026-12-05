@@ -23,11 +23,12 @@ export default function BackfillRecord({ rows }: { rows: BackfillRow[] }) {
     <section className="mt-10" aria-labelledby="backfill-title">
       <h2 id="backfill-title" className="font-heading text-2xl font-semibold lg:text-3xl">Backfilled, not live</h2>
       <p className="mt-2 max-w-2xl text-muted">
-        These predictions were made after the matches were played, for the period before each model went live.
-        Each one uses only results from earlier days. They are not counted in the live record above.
+        These predictions were made after the matches were played, only for matches with no live prediction from
+        that model. Each one uses results from earlier days. They are not counted in the live record above.
+        Lean also uses saved xG data, so its backfill is a close reconstruction.
       </p>
 
-      <div className="mt-4 grid gap-4 sm:grid-cols-2">
+      <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {models.map((model) => {
           const correct = model.rows.filter((row) => row.correct).length;
           const averageLogLoss = model.rows.reduce((total, row) => total + row.log_loss, 0) / model.rows.length;

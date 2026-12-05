@@ -141,7 +141,7 @@ export type TrackRecord = {
 // Table `backfill_predictions`: predictions made after the match was played,
 // written by the Python project's backfill.py. Never part of the live record.
 export type BackfillRow = {
-  model_key: "nn" | "goals";
+  model_key: "lean" | "nn" | "goals";
   home: string;
   away: string;
   fixture_date: string;
