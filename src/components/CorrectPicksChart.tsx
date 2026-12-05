@@ -32,7 +32,6 @@ const R = 18;
 const T = 30;
 const B = 44;
 const I = 10;
-const C = 8;
 // Line strength. Nothing selected: the hovered line is full strength and the
 // rest are pale, as before. A model selected: only that line is full strength
 // and the rest step back further, so the selection is unmistakable.
@@ -183,9 +182,6 @@ export default function CorrectPicksChart({ rows, series, timeline, selectedMode
         onPointerLeave={() => setActive(null)}
       >
         <defs>
-          <clipPath id={clipId}>
-            <rect x={L - C} y={T - C} width={plotWidth + C * 2} height={plotHeight + C * 2} />
-          </clipPath>
           {/* Soft fill for the selected model: strongest at the top of its
               area, fading to nothing at the baseline. The colour is set with
               style because a CSS variable cannot be used in an attribute. */}
