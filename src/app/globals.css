@@ -640,6 +640,12 @@ li {
     animation: epl-line-fade 500ms ease-out both;
   }
 
+  /* The area under the selected line fades in; it is only drawn when a model
+     is selected, so a fade is the only way to animate it. */
+  .epl-chart-area {
+    animation: epl-line-fade 400ms ease-out both;
+  }
+
   .epl-chart-series,
   .epl-chart-point {
     transition: opacity 220ms ease-out, stroke-width 220ms ease-out, r 220ms ease-out;
@@ -657,7 +663,8 @@ li {
   .epl-chip-sequence > *,
   .epl-table-row,
   .epl-chart-line--draw,
-  .epl-chart-line--fade {
+  .epl-chart-line--fade,
+  .epl-chart-area {
     animation: none;
   }
 
@@ -786,11 +793,53 @@ li {
   content: "";
 }
 
+/* Track record only: the card holds a button that selects the model and a
+   separate link, so the two are siblings and never nested. */
+.model-stack-card__select {
+  display: block;
+  width: 100%;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.model-stack-card__link {
+  display: block;
+  padding: 0 0.75rem 0.75rem;
+  color: var(--color-ink);
+  font-size: 0.75rem;
+  line-height: 1.25;
+  text-decoration: underline;
+  text-decoration-color: var(--color-ink);
+}
+
+.model-stack-card--selected {
+  border-width: 2px;
+  box-shadow: 0 1px 3px oklch(from var(--color-ink) l c h / 0.14);
+}
+
+.model-stack-card--selected::before {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 0.375rem;
+  background: var(--model-line);
+  content: "";
+}
+
+.model-stack-card__select:focus-visible,
+.model-stack-card__link:focus-visible {
+  outline: 2px solid var(--color-edge);
+  outline-offset: -2px;
+}
+
 .model-stack-card:focus-visible {
   outline-color: var(--color-edge);
 }
 
-.model-stack-card:is(:hover, :focus-visible) {
+.model-stack-card:is(:hover, :focus-visible),
+.model-stack-card:has(:focus-visible) {
   transform: translateX(0.25rem);
   box-shadow: 0 1px 3px oklch(from var(--color-ink) l c h / 0.14);
 }

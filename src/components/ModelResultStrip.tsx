@@ -5,7 +5,7 @@
 // file here that needs "use client". The card builds the slots on the server.
 
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
-import { modelColour } from "@/lib/trackRecord";
+import { modelColour, STRIP_SMALL_SLOTS, STRIP_WIDE_SLOTS } from "@/lib/trackRecord";
 
 export type ResultBar = {
   key: string;
@@ -23,10 +23,6 @@ type Props = {
   modelKey: string;
   modelName: string;
 };
-
-// Most matches drawn in one strip: 60 on wide screens, 30 below sm.
-const WIDE_SLOTS = 60;
-const SMALL_SLOTS = 30;
 
 // Keeps a very small chance visible as a bar instead of a hairline.
 const MIN_BAR_PERCENT = 6;
@@ -73,8 +69,8 @@ export default function ModelResultStrip({ slots, modelKey, modelName }: Props) 
 
   const total = slots.length;
   // Oldest slots are dropped: beyond 60 on wide screens, beyond 30 below sm.
-  const wideStart = Math.max(total - WIDE_SLOTS, 0);
-  const smallStart = Math.max(total - SMALL_SLOTS, 0);
+  const wideStart = Math.max(total - STRIP_WIDE_SLOTS, 0);
+  const smallStart = Math.max(total - STRIP_SMALL_SLOTS, 0);
   const drawnFrom = small ? smallStart : wideStart;
   // Slots that hold a bar and are drawn right now, in order.
   const barSlots = slots.flatMap((bar, slot) => (bar && slot >= drawnFrom ? [slot] : []));
@@ -234,14 +230,14 @@ export default function ModelResultStrip({ slots, modelKey, modelName }: Props) 
 
       {/* Only the line for the current screen width is displayed, and a hidden
           line is not read by screen readers either. */}
-      {total > WIDE_SLOTS && (
+      {total > STRIP_WIDE_SLOTS && (
         <p className="mt-2 text-xs text-muted max-[639px]:hidden">
-          Showing the newest {WIDE_SLOTS} of {total} matches.
+          Showing the newest {STRIP_WIDE_SLOTS} of {total} matches.
         </p>
       )}
-      {total > SMALL_SLOTS && (
+      {total > STRIP_SMALL_SLOTS && (
         <p className="mt-2 text-xs text-muted sm:hidden">
-          Showing the newest {SMALL_SLOTS} of {total} matches.
+          Showing the newest {STRIP_SMALL_SLOTS} of {total} matches.
         </p>
       )}
     </div>

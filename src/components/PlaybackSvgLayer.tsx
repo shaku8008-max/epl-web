@@ -22,6 +22,9 @@ type PlaybackSvgLayerProps = {
   xAtPosition: (position: number) => number;
   y: (value: number) => number;
   opacityByModel: Record<string, number>;
+  // The model singled out on the chart: its replay marker is filled and drawn
+  // on top, so it stays visible when two models share the same points.
+  selectedModel?: string | null;
 };
 
 function interpolate(points: PlaybackLine["points"], position: number) {
@@ -56,6 +59,7 @@ export default function PlaybackSvgLayer({
   xAtPosition,
   y,
   opacityByModel,
+  selectedModel = null,
 }: PlaybackSvgLayerProps) {
   const clipRef = useRef<SVGRectElement>(null);
   const markerRef = useRef<SVGGElement>(null);
@@ -84,9 +88,20 @@ export default function PlaybackSvgLayer({
         <rect ref={clipRef} x={left - 8} y={top - 8} width={plotWidth + 16} height={plotHeight + 16} />
       </clipPath>
       <g ref={markerRef} aria-hidden="true">
-        {lines.map((line) => (
-          <g key={line.modelKey} opacity={opacityByModel[line.modelKey] ?? 1}><circle data-model={line.modelKey} r={5} fill="white" stroke={line.colour} strokeWidth={2} /></g>
-        ))}
+        {lines.map((line) => {
+          const strong = line.modelKey === selectedModel;
+          return (
+            <g key={line.modelKey} opacity={opacityByModel[line.modelKey] ?? 1}>
+              <circle
+                data-model={line.modelKey}
+                r={strong ? 6 : 5}
+                fill={strong ? line.colour : "white"}
+                stroke={strong ? "white" : line.colour}
+                strokeWidth={2}
+              />
+            </g>
+          );
+        })}
       </g>
     </>
   );

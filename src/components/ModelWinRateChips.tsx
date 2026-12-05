@@ -53,7 +53,7 @@ export default function ModelWinRateChips({ rows, timeline, selectedModel, onTog
           );
         })}
       </div>
-       <p className="mt-2 text-sm text-muted">Select a model to highlight it. Small samples swing a lot, so treat these percentages as a snapshot.</p>
+       <p className="mt-2 text-sm text-muted">Select a model to highlight it. Select it again or press Escape to clear. Small samples swing a lot, so treat these percentages as a snapshot.</p>
     </div>
   );
 }

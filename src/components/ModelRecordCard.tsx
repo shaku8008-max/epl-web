@@ -5,7 +5,14 @@
 import Card from "@/components/Card";
 import ModelResultStrip, { type ResultBar } from "@/components/ModelResultStrip";
 import { formatDateOnly } from "@/lib/format";
-import { fixtureKey, modelColour, modelSummary, type SharedMatch } from "@/lib/trackRecord";
+import {
+  fixtureKey,
+  modelColour,
+  modelSummary,
+  STRIP_SMALL_SLOTS,
+  STRIP_WIDE_SLOTS,
+  type SharedMatch,
+} from "@/lib/trackRecord";
 import type { TrackRecord } from "@/lib/types";
 
 // Random guessing (an even one third for each outcome) scores 1.0986.
@@ -94,10 +101,24 @@ export default function ModelRecordCard({
   const percent = stats.correctPercentage === null ? null : Math.round(stats.correctPercentage * 100);
   const random = versusRandom(stats.averageLogLoss);
   const hasUnavailableBar = slots.some((bar) => bar !== null && (bar.probability === null || bar.correct === null));
-  const hasEmptySlot = slots.some((bar) => bar === null);
+  // The strip draws the newest 60 slots, or the newest 30 below sm, and hides
+  // the rest, so only a drawn slot can show the "Empty" legend item.
+  const wideFrom = Math.max(slots.length - STRIP_WIDE_SLOTS, 0);
+  const smallFrom = Math.max(slots.length - STRIP_SMALL_SLOTS, 0);
+  const emptyDrawnAlways = slots.slice(smallFrom).some((bar) => bar === null);
+  const emptyDrawnWideOnly = slots.slice(wideFrom, smallFrom).some((bar) => bar === null);
+  // An item that is not shown keeps its space above 639px, where the cards sit
+  // side by side, so every legend is the same height and the strips line up.
+  // Below that the cards are stacked, so it takes no space at all.
+  const unavailableLegendClass = hasUnavailableBar ? "" : "invisible max-[639px]:hidden";
+  const emptyLegendClass = emptyDrawnAlways
+    ? ""
+    : emptyDrawnWideOnly
+      ? "max-[639px]:hidden"
+      : "invisible max-[639px]:hidden";
 
   return (
-    <Card variant="white" className={colour.tint}>
+    <Card variant="white" className={`${colour.tint} flex flex-col`}>
       <div className="flex items-center gap-2">
         <span
           aria-hidden="true"
@@ -139,28 +160,33 @@ export default function ModelRecordCard({
             </p>
           )}
 
-          <ModelResultStrip slots={slots} modelKey={modelKey} modelName={label} />
+          {/* mt-auto sends the strip, legend and note to the bottom of the card,
+              so the strips line up across cards however many "Level with" lines
+              each one has. A stacked card has no spare height, so no gap shows. */}
+          <div className="mt-auto">
+            <ModelResultStrip slots={slots} modelKey={modelKey} modelName={label} />
 
-          {/* Legend: the fill pattern, not the colour, says correct or missed. */}
-          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted">
-            <span className="inline-flex items-center gap-1.5">
-              <span
-                aria-hidden="true"
-                className="h-3 w-2.5 rounded-t-sm"
-                style={{ background: colour.line }}
-              />
-              Solid: correct pick
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span
-                aria-hidden="true"
-                className="h-3 w-2.5 rounded-t-sm border-[1.5px]"
-                style={{ borderColor: colour.line }}
-              />
-              Outlined: missed
-            </span>
-            {hasUnavailableBar && (
+            {/* Legend: the fill pattern, not the colour, says correct or missed.
+                Both optional items stay in the layout at every width; the
+                classes above hide the ones that do not apply. */}
+            <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted">
               <span className="inline-flex items-center gap-1.5">
+                <span
+                  aria-hidden="true"
+                  className="h-3 w-2.5 rounded-t-sm"
+                  style={{ background: colour.line }}
+                />
+                Solid: correct pick
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span
+                  aria-hidden="true"
+                  className="h-3 w-2.5 rounded-t-sm border-[1.5px]"
+                  style={{ borderColor: colour.line }}
+                />
+                Outlined: missed
+              </span>
+              <span className={`inline-flex items-center gap-1.5 ${unavailableLegendClass}`}>
                 <span
                   aria-hidden="true"
                   className="h-3 w-2.5 rounded-t-sm border-[1.5px] border-dashed"
@@ -168,17 +194,15 @@ export default function ModelRecordCard({
                 />
                 Dashed: data unavailable
               </span>
-            )}
-            {hasEmptySlot && (
-              <span className="inline-flex items-center gap-1.5">
+              <span className={`inline-flex items-center gap-1.5 ${emptyLegendClass}`}>
                 <span aria-hidden="true" className="h-3 w-2.5 rounded-t-sm bg-border/50" />
                 Empty: no prediction for that match
               </span>
-            )}
+            </div>
+            <p className="mt-2 text-xs text-muted">
+              Bar height is the chance the model gave the actual result. Oldest match on the left, newest on the right.
+            </p>
           </div>
-          <p className="mt-2 text-xs text-muted">
-            Bar height is the chance the model gave the actual result. Oldest match on the left, newest on the right.
-          </p>
         </>
       )}
     </Card>

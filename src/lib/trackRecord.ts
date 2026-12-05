@@ -6,6 +6,12 @@ export const trackedModels = [
   { key: "goals", label: "Linear goals" },
 ] as const;
 
+// Most matches one summary strip draws: 60 on wide screens, 30 below sm. The
+// strip hides older slots, and the card's legend has to know which slots those
+// are, so both files read the limits from here.
+export const STRIP_WIDE_SLOTS = 60;
+export const STRIP_SMALL_SLOTS = 30;
+
 export const modelColours: Record<string, { line: string; text: string; tint: string }> = {
   lean: { line: "var(--color-model-lean)", text: "text-model-lean", tint: "bg-model-lean-soft" },
   nn: { line: "var(--color-model-nn)", text: "text-model-nn", tint: "bg-model-nn-soft" },

@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo } from "react";
 import Card from "@/components/Card";
 import CorrectPicksChart from "@/components/CorrectPicksChart";
 import ModelWinRateChips from "@/components/ModelWinRateChips";
 import PlaybackControls from "@/components/PlaybackControls";
 import { createPlaybackTimeline } from "@/components/PlaybackTimeline";
 import TrackRecordChart from "@/components/TrackRecordChart";
+import { toggleSelectedModel, useSelectedModel } from "@/lib/modelSelection";
 import { correctPicksSeries, orderedFixtures, trackRecordSeries } from "@/lib/trackRecord";
 import type { TrackRecord } from "@/lib/types";
 
@@ -16,8 +17,9 @@ export default function TrackRecordPlayback({ rows }: { rows: TrackRecord[] }) {
   const correctSeries = useMemo(() => correctPicksSeries(rows), [rows]);
   const lossSeries = useMemo(() => trackRecordSeries(rows), [rows]);
   const hasPlayback = rows.filter((row) => row.fixture_date !== null).length >= 3;
-  const [selectedModel, setSelectedModel] = useState<string | null>(null);
-  const toggleModel = (modelKey: string) => setSelectedModel((current) => modelKey === "" ? null : current === modelKey ? null : modelKey);
+  // Shared with the fixed side cards, which are drawn by app/layout.tsx.
+  const selectedModel = useSelectedModel();
+  const toggleModel = toggleSelectedModel;
 
   useEffect(() => {
     const media = window.matchMedia("(prefers-reduced-motion: reduce)");
