@@ -4,6 +4,7 @@
 
 import Card from "@/components/Card";
 import ModelResultStrip, { type ResultBar } from "@/components/ModelResultStrip";
+import SummaryHeadline, { type Comparison } from "@/components/SummaryHeadline";
 import { formatDateOnly } from "@/lib/format";
 import {
   fixtureKey,
@@ -70,17 +71,17 @@ function toSlots(rows: TrackRecord[], matches: SharedMatch[]): (ResultBar | null
 }
 
 // How far the model's average log loss sits from random guessing.
-function versusRandom(average: number | null): { text: string; tone: string } {
-  if (average === null) return { text: "No comparison with random guessing yet", tone: "text-muted" };
+function versusRandom(average: number | null): Comparison {
+  if (average === null) return { tone: "none", text: "No comparison with random guessing yet" };
   // Compare the numbers as displayed: the card shows 2 decimals, so a model
   // that also shows 1.10 counts as level with random guessing.
   if (average.toFixed(2) === RANDOM_LOG_LOSS.toFixed(2)) {
-    return { text: `Level with random guessing (${RANDOM_LOG_LOSS})`, tone: "text-muted" };
+    return { tone: "level", value: "0.00", text: "level with random guessing" };
   }
   const gap = Math.abs(average - RANDOM_LOG_LOSS).toFixed(2);
   return average < RANDOM_LOG_LOSS
-    ? { text: `${gap} better than random guessing (${RANDOM_LOG_LOSS})`, tone: "text-better" }
-    : { text: `${gap} worse than random guessing (${RANDOM_LOG_LOSS})`, tone: "text-worse" };
+    ? { tone: "better", value: gap, text: "better than random guessing" }
+    : { tone: "worse", value: gap, text: "worse than random guessing" };
 }
 
 function listNames(names: string[]): string {
@@ -127,45 +128,51 @@ export default function ModelRecordCard({
           className="h-2.5 w-2.5 shrink-0 rounded-full"
           style={{ background: colour.line }}
         />
-        <h2 className="font-heading text-2xl font-semibold">{label}</h2>
+        <h2 className="font-heading text-sm font-semibold">{label}</h2>
       </div>
 
       {stats.scored === 0 ? (
         <p className="mt-4 text-muted">Collecting, 0 matches scored</p>
       ) : (
         <>
-          <p className="mt-4 font-tabular text-5xl font-bold leading-none">
-            {percent === null ? "–" : `${percent}%`}
-          </p>
-          <p className="mt-2 text-sm text-muted">
-            <span className="font-tabular">
-              {stats.correct} of {stats.scored}
-            </span>{" "}
-            correct
-          </p>
-          {backfilledCount > 0 && (
-            <p className="mt-1 text-xs text-muted">
-              {stats.scored - backfilledCount} live · {backfilledCount} backfilled
-            </p>
-          )}
-          {levelPercent.length > 0 && (
-            <p className="mt-1 text-xs text-muted">
-              Level with {listNames(levelPercent)} on percent correct
-            </p>
-          )}
+          <SummaryHeadline
+            value={percent === null ? "–" : String(percent)}
+            unit="%"
+            label={
+              <>
+                <span className="font-tabular">
+                  {stats.correct} of {stats.scored}
+                </span>{" "}
+                correct
+              </>
+            }
+            comparison={random}
+          />
 
-          <dl className="mt-4 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-            <dt className="text-sm text-muted">Avg log loss (lower is better)</dt>
-            <dd className="font-tabular text-2xl font-semibold">
-              {stats.averageLogLoss === null ? "unavailable" : stats.averageLogLoss.toFixed(2)}
-            </dd>
-          </dl>
-          <p className={`mt-1 text-sm ${random.tone}`}>{random.text}</p>
-          {levelLogLoss.length > 0 && (
-            <p className="mt-1 text-xs text-muted">
-              Level with {listNames(levelLogLoss)} on avg log loss
-            </p>
-          )}
+          <div className="mt-5 border-t border-edge pt-4">
+            {backfilledCount > 0 && (
+              <p className="text-xs text-muted">
+                {stats.scored - backfilledCount} live · {backfilledCount} backfilled
+              </p>
+            )}
+            {levelPercent.length > 0 && (
+              <p className="mt-1 text-xs text-muted">
+                Level with {listNames(levelPercent)} on percent correct
+              </p>
+            )}
+
+            <dl className="mt-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+              <dt className="text-sm text-muted">Avg log loss (lower is better)</dt>
+              <dd className="font-tabular text-2xl font-semibold">
+                {stats.averageLogLoss === null ? "unavailable" : stats.averageLogLoss.toFixed(2)}
+              </dd>
+            </dl>
+            {levelLogLoss.length > 0 && (
+              <p className="mt-1 text-xs text-muted">
+                Level with {listNames(levelLogLoss)} on avg log loss
+              </p>
+            )}
+          </div>
 
           {/* mt-auto sends the strip, legend and note to the bottom of the card,
               so the strips line up across cards however many "Level with" lines
