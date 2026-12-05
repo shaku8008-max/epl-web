@@ -11,6 +11,7 @@ const models = [
   { href: "/lean", label: "Lean" },
   { href: "/neural", label: "Neural network" },
   { href: "/goals", label: "Linear goals" },
+  { href: "/outcomes", label: "Outcomes" },
   { href: "/neural/outlook", label: "Season outlook" },
 ];
 
