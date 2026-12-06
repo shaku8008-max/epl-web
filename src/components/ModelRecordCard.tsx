@@ -96,7 +96,7 @@ export default function ModelRecordCard({
               </p>
             )}
 
-            <div className={logLossRank === "none" ? undefined : `rounded-button px-2 py-2 ${logLossRank === "best" ? "bg-better-soft" : logLossRank === "worst" ? "bg-worse-soft" : "bg-tint"}`}>
+            <div className={logLossRank === "none" ? undefined : `rounded-button px-2 py-2 ${logLossRank === "best" ? "stat-highlight-best" : logLossRank === "worst" ? "stat-highlight-worst" : "stat-highlight-middle"}`}>
               <dl className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
                 <dt className="text-sm text-muted">Avg log loss (lower is better)</dt>
                 <dd className="flex items-baseline gap-2 font-tabular text-2xl font-semibold">

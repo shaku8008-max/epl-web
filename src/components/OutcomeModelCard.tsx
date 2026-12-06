@@ -52,14 +52,14 @@ export default function OutcomeModelCard({ modelKey, label, rows, rightRanks, ca
                 <SummaryHeadline
                   value={percent === null ? "–" : String(percent)}
                   unit={percent === null ? undefined : "%"}
-                  label={percent === null ? "Never picked" : <><span>Right when picked</span><span className="mt-1 block font-tabular text-xs">{stats.correct} of {stats.picked} picks right</span></>}
+                  label={percent === null ? `Never predicted ${outcome.singular === "away win" ? "an" : "a"} ${outcome.singular}` : <span>Out of {stats.picked} predicted {stats.picked === 1 ? outcome.singular : outcome.label.toLowerCase()}, {stats.correct} {stats.correct === 1 ? "was" : "were"} right</span>}
                   comparison={comparison}
                   highlight={percent === null ? undefined : statHighlight(rightRanks[index], false)}
                 />
                 <SummaryHeadline
                   value={stats.happened === 0 ? "–" : String(Math.round((stats.caught / stats.happened) * 100))}
                   unit={stats.happened === 0 ? undefined : "%"}
-                  label={stats.happened === 0 ? `No ${outcome.singular}s yet` : <><span>Caught when it happened</span><span className="mt-1 block font-tabular text-xs">{stats.caught} of {stats.happened} caught</span></>}
+                  label={stats.happened === 0 ? `No ${outcome.singular}s yet` : <span>Of {stats.happened} actual {stats.happened === 1 ? outcome.singular : outcome.label.toLowerCase()}, it picked {stats.caught}</span>}
                   highlight={stats.happened === 0 ? undefined : statHighlight(caughtRanks[index], false)}
                 />
               </div>

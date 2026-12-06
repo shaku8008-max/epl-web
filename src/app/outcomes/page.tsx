@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Outcomes",
-  description: "How each Premier League prediction model handles home wins, draws and away wins.",
+  description: "See how often each Premier League prediction model gets home wins, draws and away wins right.",
 };
 
 async function loadTrackRecord(): Promise<TrackRecord[] | { error: string }> {
@@ -71,7 +71,7 @@ export default async function OutcomesPage() {
       <ModelTabs />
       <h1 className="font-heading text-4xl font-bold tracking-tight text-primary lg:text-5xl">Outcomes</h1>
       <p className="mt-3 max-w-3xl text-lg leading-relaxed">
-        The large figure is how often a model was right when it picked that outcome. The caught line shows how many of the matches that ended that way it found. Across these cards, {combined.filter((row) => row.result !== null && row.predicted_result !== null).length} scored model matches are counted, including backfilled predictions made after the match. Samples are small, so these figures can move quickly.
+        The sentence under the first big number says how many predictions for that outcome were right. The sentence under the second says how many times the model picked that outcome when it happened. Across these cards, {combined.filter((row) => row.result !== null && row.predicted_result !== null).length} matches with both a prediction and result are counted, including backfilled predictions made after the match. Samples are small, so these figures can move quickly.
       </p>
 
       <div className="epl-sequence mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -87,7 +87,7 @@ export default async function OutcomesPage() {
         ))}
       </div>
       <p className="mt-4 text-sm text-muted">
-        These are small samples, and gaps between models are often small. Highlight labels compare the displayed outcome percentages rather than implying a ranking.
+        These are small samples, and differences between models are often small. Highlight words compare the displayed figures, not rank the models.
       </p>
     </section>
   );

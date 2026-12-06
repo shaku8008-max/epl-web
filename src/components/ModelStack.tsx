@@ -15,9 +15,10 @@ export type ModelStackItem = {
 
 type ModelStackProps = {
   models: ModelStackItem[];
+  includesBackfill: boolean;
 };
 
-export default function ModelStack({ models }: ModelStackProps) {
+export default function ModelStack({ models, includesBackfill }: ModelStackProps) {
   const pathname = usePathname();
   // On the track record the cards single out a model on the charts instead of
   // navigating. Everywhere else they stay plain links.
@@ -28,7 +29,7 @@ export default function ModelStack({ models }: ModelStackProps) {
   return (
     <nav
       className="model-stack fixed left-4 top-1/2 z-20 hidden w-64 -translate-y-1/2 pointer-events-none 2xl:block print:hidden [@media(max-height:640px)]:hidden"
-      aria-label="Models and live record"
+      aria-label={includesBackfill ? "Models and record including backfilled predictions" : "Models and live record"}
     >
       <p className="model-stack__label pointer-events-auto">Models · by win rate so far</p>
       <div className="model-stack__cards epl-rise flex flex-col gap-2">
@@ -64,7 +65,7 @@ export default function ModelStack({ models }: ModelStackProps) {
                 key={model.modelKey}
                 href={model.href}
                 aria-current={isCurrent ? "page" : undefined}
-                aria-label={`${model.name}: ${model.line}. ${isCurrent ? "Current page" : "Open predictions"}`}
+                 aria-label={`${model.name}: ${model.line}. ${includesBackfill ? "Includes backfilled predictions made after the match. " : ""}${isCurrent ? "Current page" : "Open predictions"}`}
                 style={{ "--model-line": colour.line } as CSSProperties}
                 className={`model-stack-card${isCurrent ? " model-stack-card--current" : ""}`}
               >
@@ -105,7 +106,9 @@ export default function ModelStack({ models }: ModelStackProps) {
           );
         })}
       </div>
-      <p className="model-stack__note">Small samples swing a lot.</p>
+      <p className="model-stack__note">
+        {includesBackfill ? "Includes backfilled predictions made after the match. Small samples swing a lot." : "Small samples swing a lot."}
+      </p>
     </nav>
   );
 }

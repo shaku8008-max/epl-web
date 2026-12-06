@@ -47,6 +47,11 @@
   --color-model-goals: oklch(0.520 0.094 223.1);
   --color-model-goals-soft: oklch(0.954 0.022 211.0);
 
+  /* Stat comparison highlights are separate from the better/worse signals. */
+  --color-stat-best-soft: oklch(0.925 0.035 155.0);
+  --color-stat-middle-soft: oklch(0.950 0.012 258.0);
+  --color-stat-worst-soft: oklch(0.920 0.035 25.0);
+
   /* Fonts. Archivo carries both display and body text; mono is for data. */
   --font-heading: var(--font-archivo), ui-sans-serif, sans-serif;
   --font-body: var(--font-archivo), ui-sans-serif, sans-serif;
@@ -55,6 +60,18 @@
   /* One restrained radius scale. Surfaces stay flat. */
   --radius-card: 1rem;
   --radius-button: 0.625rem;
+}
+
+.stat-highlight-best {
+  background: linear-gradient(100deg, var(--color-stat-best-soft), oklch(0.975 0.012 155.0));
+}
+
+.stat-highlight-middle {
+  background: var(--color-stat-middle-soft);
+}
+
+.stat-highlight-worst {
+  background: var(--color-stat-worst-soft);
 }
 
 /* The product uses a light daylight surface rather than system theming. */

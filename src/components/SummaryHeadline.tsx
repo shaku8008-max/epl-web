@@ -64,10 +64,10 @@ function Arrow({ tone }: { tone: ComparisonTone }) {
 }
 
 const HIGHLIGHT_CLASSES: Record<Exclude<StatRank, "none">, string> = {
-  best: "bg-better-soft",
-  middle: "bg-tint",
-  worst: "bg-worse-soft",
-  level: "bg-tint",
+  best: "stat-highlight-best",
+  middle: "stat-highlight-middle",
+  worst: "stat-highlight-worst",
+  level: "stat-highlight-middle",
 };
 
 export default function SummaryHeadline({ value, unit, label, comparison, highlight }: Props) {

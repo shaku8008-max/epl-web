@@ -5,9 +5,9 @@ import "./globals.css";
 import HomeLogo from "@/components/HomeLogo";
 import Tabs from "@/components/Tabs";
 import ModelStack, { type ModelStackItem } from "@/components/ModelStack";
-import { getLatestRun, getTrackRecord } from "@/lib/data";
+import { getBackfill, getLatestRun, getTrackRecord } from "@/lib/data";
 import { formatMelbourne } from "@/lib/format";
-import { sortModelsByWinRate, trackedModels } from "@/lib/trackRecord";
+import { sortModelsByWinRate, trackedModels, withBackfill } from "@/lib/trackRecord";
 import type { TrackRecord } from "@/lib/types";
 
 // Load fonts with next/font (no external stylesheet). Archivo is shared by
@@ -53,11 +53,13 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   // query cannot take down every page (see /status for troubleshooting).
   const run = await getLatestRun();
   const trackRecord = await loadTrackRecord();
-  const modelStack: ModelStackItem[] = sortModelsByWinRate(trackedModels, trackRecord ?? []).map((model) => {
-    const rows = trackRecord?.filter((row) => row.model_key === model.key) ?? [];
+  const backfill = trackRecord === null ? null : await getBackfill().catch(() => null);
+  const combinedRecord = trackRecord && backfill !== null ? withBackfill(trackRecord, backfill) : trackRecord;
+  const modelStack: ModelStackItem[] = sortModelsByWinRate(trackedModels, combinedRecord ?? []).map((model) => {
+    const rows = combinedRecord?.filter((row) => row.model_key === model.key) ?? [];
     const correct = rows.filter((row) => row.correct === true).length;
     const line =
-      trackRecord === null
+      combinedRecord === null
         ? "Record unavailable"
         : rows.length === 0
           ? "Collecting, 0 matches scored"
@@ -77,7 +79,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       className={`${archivo.variable} ${dmMono.variable} h-full antialiased`}
     >
       <body className="flex min-h-dvh flex-col overflow-x-clip bg-surface font-body text-ink">
-        <ModelStack models={modelStack} />
+        <ModelStack models={modelStack} includesBackfill={backfill !== null && combinedRecord !== null} />
         <header className="site-header border-b border-edge bg-white text-ink">
           <div className="mx-auto flex min-h-16 w-full max-w-4xl flex-col items-stretch gap-0 px-3 py-2 sm:flex-row sm:items-center sm:justify-between sm:gap-2 sm:px-6">
             <HomeLogo />

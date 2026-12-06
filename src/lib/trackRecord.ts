@@ -56,8 +56,8 @@ export function modelSummary(rows: TrackRecord[]): ModelSummary {
   };
 }
 
-// Win rate is correct / scored for that model, using the same track-record rows
-// as the live record lines (scored = rows, correct = rows with correct === true).
+// Win rate is correct / scored for that model, using the supplied track-record
+// rows (live plus backfilled when the caller has merged them).
 // Models with scored matches sort by win rate descending, then scored matches
 // descending, then fixed Lean, Neural network, Linear goals order. Zero-scored
 // models sort after scored models in that same fixed order.
